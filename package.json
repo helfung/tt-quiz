@@ -1,0 +1,11 @@
+{
+  "name": "tt-quiz",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@supabase/supabase-js": "^2.39.0"
+  },
+  "devDependencies": {
+    "vercel": "^54.14.2"
+  }
+}

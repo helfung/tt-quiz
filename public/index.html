@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tooth Town Quiz</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: Arial, sans-serif;
+  background: #88c8ee;
+  min-height: 100vh;
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 10px 10px 32px;
+}
+.wrap { width: 100%; max-width: 480px; }
+.header { text-align: center; margin-bottom: 12px; padding-top: 4px; }
+.logo-box {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: white; border-radius: 14px; padding: 7px 16px;
+  box-shadow: 0 3px 10px rgba(0,87,127,0.14);
+}
+.logo-text { font-size: 17px; font-weight: 800; color: #00577f; }
+.logo-text span { color: #4fb746; }
+
+.card { background: white; border-radius: 18px; box-shadow: 0 6px 28px rgba(0,87,127,0.16); overflow: hidden; }
+
+/* progress */
+.prog-wrap { background: #a2dced; height: 5px; }
+.prog-fill { background: #00aeef; height: 5px; transition: width 0.5s ease; width: 0%; }
+
+/* q header */
+.q-head { background: #00577f; padding: 11px 16px; display: flex; align-items: center; justify-content: space-between; }
+.q-num { font-size: 11px; font-weight: 700; color: #a2dced; text-transform: uppercase; letter-spacing: 0.4px; }
+.timer {
+  background: #00aeef; color: white; font-weight: 800; font-size: 16px;
+  width: 36px; height: 36px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.3s; flex-shrink: 0;
+}
+.timer.urgent { background: #bf1e2e; animation: pulse 0.5s infinite alternate; }
+@keyframes pulse { from{transform:scale(1)} to{transform:scale(1.12)} }
+
+/* question */
+.q-body { padding: 16px 16px 8px; text-align: center; }
+.q-emoji { font-size: 36px; margin-bottom: 6px; display: block; }
+.q-text { font-size: 16px; font-weight: 700; color: #00577f; line-height: 1.4; }
+.q-badge {
+  display: inline-block; margin-top: 6px; font-size: 10px; font-weight: 700;
+  padding: 2px 9px; border-radius: 20px; letter-spacing: 0.3px;
+}
+.badge-op { background: #e8f4fd; color: #00577f; }
+.badge-cl { background: #fff3e0; color: #b36a00; }
+
+/* answers */
+.answers { display: flex; flex-direction: column; gap: 8px; padding: 8px 14px 14px; }
+.abtn {
+  border: none; border-radius: 11px; padding: 12px 13px;
+  font-family: Arial, sans-serif; font-size: 13px; font-weight: 700;
+  color: white; cursor: pointer;
+  display: flex; align-items: center; gap: 9px; text-align: left;
+  transition: transform 0.12s, opacity 0.2s; box-shadow: 0 3px 8px rgba(0,0,0,0.13);
+  line-height: 1.3; width: 100%;
+}
+.abtn:active:not(:disabled) { transform: scale(0.97); }
+.shape { width: 28px; height: 28px; border-radius: 6px; background: rgba(255,255,255,0.25); display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0; }
+.c0{background:#bf1e2e} .c1{background:#00aeef} .c2{background:#c4920a} .c3{background:#4fb746}
+.abtn.sel  { outline: 3px solid white; box-shadow: 0 0 0 5px rgba(0,0,0,0.14); }
+.abtn.correct{background:#4fb746!important}
+.abtn.wrong{background:#888!important;opacity:0.55}
+.abtn.reveal{background:#4fb746!important}
+.abtn:disabled{cursor:default}
+
+/* live count badge */
+.live-row { display: flex; align-items: center; gap: 6px; padding: 4px 14px 0; }
+.live-dot { width:8px;height:8px;border-radius:50%;background:#4fb746;animation:blink 1.2s infinite; }
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+.live-txt { font-size:11px;font-weight:700;color:#888; }
+
+/* bar chart */
+.chart { display:none; padding: 6px 14px 0; }
+.chart.show { display:block; }
+.chart-title { font-size:11px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:7px;text-align:center; }
+.bar-row { display:flex;align-items:center;gap:7px;margin-bottom:6px; }
+.bar-lbl { width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:11px;color:white;font-weight:700;flex-shrink:0; }
+.bar-track { flex:1;background:#f0f4f7;border-radius:5px;height:26px;overflow:hidden;position:relative; }
+.bar-fill { height:100%;border-radius:5px;display:flex;align-items:center;padding-left:7px;font-size:11px;font-weight:700;color:white;min-width:26px;transition:width 0.7s cubic-bezier(0.4,0,0.2,1);white-space:nowrap; }
+.bar-cnt { position:absolute;right:7px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:700;color:#00577f; }
+
+/* feedback */
+.fb { margin:10px 14px 0;border-radius:10px;padding:11px 13px;display:none;align-items:flex-start;gap:9px; }
+.fb.ok{background:#e8f8e8;border:2px solid #4fb746;display:flex}
+.fb.ng{background:#fef0f0;border:2px solid #bf1e2e;display:flex}
+.fb.op{background:#e8f4fd;border:2px solid #00aeef;display:flex}
+.fb-ico{font-size:20px;flex-shrink:0;margin-top:1px}
+.fb-txt{font-size:12px;color:#00577f;font-weight:600;line-height:1.45}
+.fb-txt strong{display:block;font-size:13px;margin-bottom:2px}
+
+/* next */
+.next-btn { display:none;margin:11px 14px 14px;width:calc(100% - 28px);background:#00577f;color:white;border:none;border-radius:10px;padding:12px;font-family:Arial,sans-serif;font-size:14px;font-weight:800;cursor:pointer;transition:background 0.2s; }
+.next-btn:hover{background:#003d5c}
+.next-btn.show{display:block}
+
+/* intro */
+.intro{padding:26px 18px;text-align:center}
+.big-emoji{font-size:48px;display:block;margin-bottom:10px}
+.intro h2{font-size:20px;font-weight:800;color:#00577f;margin-bottom:8px}
+.intro p{font-size:13px;color:#444;font-weight:600;margin-bottom:22px;line-height:1.65}
+.start-btn{background:#00aeef;color:white;border:none;border-radius:10px;padding:13px 32px;font-family:Arial,sans-serif;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,174,239,0.35);width:100%;transition:background 0.2s}
+.start-btn:hover{background:#0099d4}
+
+/* waiting screen */
+.waiting{padding:32px 18px;text-align:center;display:none}
+.waiting.show{display:block}
+.spin{font-size:36px;animation:spin 2s linear infinite;display:inline-block;margin-bottom:12px}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.waiting p{font-size:14px;color:#00577f;font-weight:700}
+
+/* score */
+.score-screen{display:none;padding:26px 18px;text-align:center}
+.score-screen.show{display:block}
+.score-screen h2{font-size:22px;font-weight:800;color:#00577f;margin-bottom:6px}
+.score-num{font-size:50px;font-weight:800;color:#00aeef;line-height:1;margin:6px 0 3px}
+.score-lbl{font-size:12px;color:#888;font-weight:600;margin-bottom:14px}
+.score-msg{font-size:14px;color:#00577f;font-weight:700;margin-bottom:20px;line-height:1.5}
+.res-item{display:flex;align-items:flex-start;gap:7px;padding:8px 11px;border-radius:8px;margin-bottom:6px;font-size:12px;font-weight:600;color:#00577f;text-align:left}
+.res-item.ok{background:#e8f8e8}.res-item.ng{background:#fef0f0}
+.res-ico{font-size:16px;flex-shrink:0;margin-top:1px}
+.res-q{flex:1;line-height:1.35}
+.res-ans{font-size:11px;color:#666;margin-top:2px;font-weight:500}
+.again-btn{background:#4fb746;color:white;border:none;border-radius:10px;padding:12px;font-family:Arial,sans-serif;font-size:14px;font-weight:800;cursor:pointer;width:100%;margin-top:8px}
+
+.q-main{display:none}
+.q-main.show{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="logo-box">
+      <span style="font-size:20px">🦷</span>
+      <span class="logo-text"><span>Tooth</span> Town</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <!-- INTRO -->
+    <div class="intro" id="introScreen">
+      <span class="big-emoji">👋</span>
+      <h2>Let's get to know each other!</h2>
+      <p>10 quick questions before we dive in.<br>
+        Some are about you — no right or wrong.<br>
+        Some are clinical — see how you go!<br><br>
+        <strong style="color:#00aeef">Your answers appear live on screen in real time.</strong></p>
+      <button class="start-btn" onclick="startQuiz()">Let's Go! 🚀</button>
+    </div>
+
+    <!-- WAITING (between questions, presenter controls pace) -->
+    <div class="waiting" id="waitingScreen">
+      <span class="spin">⏳</span>
+      <p id="waitingMsg">Waiting for the next question...</p>
+    </div>
+
+    <!-- QUESTION -->
+    <div class="q-main" id="qMain">
+      <div class="prog-wrap"><div class="prog-fill" id="progBar"></div></div>
+      <div class="q-head">
+        <span class="q-num" id="qNum">Question 1 of 10</span>
+        <div class="timer" id="timer">20</div>
+      </div>
+      <div class="q-body">
+        <span class="q-emoji" id="qEmoji"></span>
+        <div class="q-text" id="qText"></div>
+        <span class="q-badge" id="qBadge"></span>
+      </div>
+      <div class="answers" id="answersGrid"></div>
+
+      <div class="live-row" id="liveRow" style="display:none">
+        <div class="live-dot"></div>
+        <span class="live-txt" id="liveTxt">0 responses so far</span>
+      </div>
+
+      <div class="chart" id="chartSection">
+        <div class="chart-title">📊 Live results</div>
+        <div id="chartBars"></div>
+      </div>
+
+      <div class="fb" id="fbBox">
+        <span class="fb-ico" id="fbIco"></span>
+        <div class="fb-txt"><strong id="fbTitle"></strong><span id="fbDetail"></span></div>
+      </div>
+      <button class="next-btn" id="nextBtn" onclick="nextQ()">Next →</button>
+    </div>
+
+    <!-- SCORE -->
+    <div class="score-screen" id="scoreScreen">
+      <span class="big-emoji" id="sEmoji"></span>
+      <h2 id="sHead"></h2>
+      <div class="score-num" id="sNum"></div>
+      <div class="score-lbl" id="sLbl"></div>
+      <div class="score-msg" id="sMsg"></div>
+      <div id="resList"></div>
+      <button class="again-btn" onclick="resetQuiz()">Play Again 🔄</button>
+    </div>
+  </div>
+</div>
+
+<script src="/api/config"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="/questions.js"></script>
+<script>
+// ── Supabase init ────────────────────────────────────────────────────────
+const SUPABASE_URL = window.SUPABASE_URL || '__SUPABASE_URL__';
+const SUPABASE_KEY = window.SUPABASE_KEY || '__SUPABASE_ANON_KEY__';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ── State ────────────────────────────────────────────────────────────────
+let currentQ   = 0;
+let answered   = false;
+let timerInt   = null;
+let timeLeft   = 20;
+let userAnswers = [];
+let sessionId  = null;
+let realtimeSub = null;
+let liveCounts = [0,0,0,0];
+
+const COLORS = ['#bf1e2e','#00aeef','#c4920a','#4fb746'];
+const SHAPES = ['▲','●','■','✦'];
+
+// ── Session ──────────────────────────────────────────────────────────────
+async function getOrCreateSession() {
+  // Use today's date as session key — one session per day
+  const today = new Date().toISOString().slice(0,10);
+  const { data, error } = await sb
+    .from('sessions')
+    .select('id')
+    .eq('session_date', today)
+    .single();
+  if (data) { sessionId = data.id; return; }
+  const { data: newS } = await sb
+    .from('sessions')
+    .insert({ session_date: today })
+    .select('id')
+    .single();
+  if (newS) sessionId = newS.id;
+}
+
+function startQuiz() {
+  document.getElementById('introScreen').style.display = 'none';
+  document.getElementById('qMain').classList.add('show');
+  loadQuestion();
+}
+
+// ── Load question ────────────────────────────────────────────────────────
+function loadQuestion() {
+  const q = QUESTIONS[currentQ];
+  answered = false;
+  liveCounts = [0,0,0,0];
+
+  document.getElementById('progBar').style.width = ((currentQ / QUESTIONS.length) * 100) + '%';
+  document.getElementById('qNum').textContent = 'Question ' + (currentQ+1) + ' of ' + QUESTIONS.length;
+  document.getElementById('qEmoji').textContent = q.emoji;
+  document.getElementById('qText').textContent = q.text;
+
+  const badge = document.getElementById('qBadge');
+  if (q.correct === null) { badge.textContent = 'No right or wrong answer'; badge.className = 'q-badge badge-op'; }
+  else { badge.textContent = 'Clinical question'; badge.className = 'q-badge badge-cl'; }
+
+  // Build answer buttons
+  const grid = document.getElementById('answersGrid');
+  grid.innerHTML = '';
+  for (let i = 0; i < q.answers.length; i++) {
+    const btn = document.createElement('button');
+    btn.className = 'abtn c' + i;
+    btn.id = 'abtn' + i;
+    btn.innerHTML = '<span class="shape">' + SHAPES[i] + '</span>' + q.answers[i];
+    btn.onclick = (() => { const idx = i; return () => selectAnswer(idx, btn); })();
+    grid.appendChild(btn);
+  }
+
+  document.getElementById('chartSection').classList.remove('show');
+  document.getElementById('fbBox').className = 'fb';
+  document.getElementById('nextBtn').classList.remove('show');
+  document.getElementById('liveRow').style.display = 'none';
+
+  // Subscribe to live updates for this question
+  subscribeToLive();
+
+  // Timer
+  clearInterval(timerInt);
+  timeLeft = 20;
+  updateTimer();
+  timerInt = setInterval(() => {
+    timeLeft--;
+    updateTimer();
+    if (timeLeft <= 0) { clearInterval(timerInt); if (!answered) timeUp(); }
+  }, 1000);
+}
+
+// ── Supabase Realtime subscription ───────────────────────────────────────
+function subscribeToLive() {
+  if (realtimeSub) { sb.removeChannel(realtimeSub); }
+
+  realtimeSub = sb
+    .channel('responses-q' + (currentQ+1))
+    .on('postgres_changes', {
+      event: 'INSERT',
+      schema: 'public',
+      table: 'responses',
+      filter: 'question_index=eq.' + currentQ
+    }, payload => {
+      const a = payload.new.answer_index;
+      if (a >= 0 && a < 4) liveCounts[a]++;
+      const total = liveCounts.reduce((s,v) => s+v, 0);
+      document.getElementById('liveTxt').textContent = total + ' response' + (total !== 1 ? 's' : '') + ' so far';
+      if (answered) renderChart();
+    })
+    .subscribe();
+}
+
+function updateTimer() {
+  const el = document.getElementById('timer');
+  el.textContent = timeLeft;
+  if (timeLeft <= 5) el.classList.add('urgent'); else el.classList.remove('urgent');
+}
+
+// ── Select answer ────────────────────────────────────────────────────────
+async function selectAnswer(index, btn) {
+  if (answered) return;
+  answered = true;
+  clearInterval(timerInt);
+
+  const q = QUESTIONS[currentQ];
+  const isOpinion = q.correct === null;
+  const isCorrect = isOpinion || index === q.correct;
+
+  userAnswers.push({ qi: currentQ, chosen: index, correct: isCorrect });
+
+  // Submit to Supabase
+  if (sessionId) {
+    await sb.from('responses').insert({
+      session_id: sessionId,
+      question_index: currentQ,
+      answer_index: index
+    });
+  }
+
+  liveCounts[index]++;
+  document.getElementById('liveRow').style.display = 'flex';
+  const total = liveCounts.reduce((s,v) => s+v, 0);
+  document.getElementById('liveTxt').textContent = total + ' response' + (total !== 1 ? 's' : '') + ' so far';
+
+  // Style buttons
+  const btns = document.querySelectorAll('.abtn');
+  btns.forEach((b, i) => {
+    b.disabled = true;
+    if (!isOpinion && i === q.correct) b.classList.add('correct');
+    else if (i === index && !isCorrect) b.classList.add('wrong');
+    else if (i !== index) b.style.opacity = '0.4';
+  });
+  if (isOpinion) btn.classList.add('correct');
+  btn.classList.add('sel');
+
+  renderChart();
+
+  const fb = document.getElementById('fbBox');
+  document.getElementById('fbIco').textContent = isOpinion ? '💬' : (isCorrect ? '✅' : '❌');
+  document.getElementById('fbTitle').textContent = isOpinion ? 'Thanks for sharing!' : (isCorrect ? 'Correct!' : 'Not quite!');
+  document.getElementById('fbDetail').textContent = q.fact;
+  fb.className = 'fb ' + (isOpinion ? 'op' : (isCorrect ? 'ok' : 'ng'));
+
+  const nxt = document.getElementById('nextBtn');
+  nxt.classList.add('show');
+  nxt.textContent = currentQ < QUESTIONS.length - 1 ? 'Next →' : 'See Results 🏆';
+}
+
+function timeUp() {
+  answered = true;
+  const q = QUESTIONS[currentQ];
+  document.querySelectorAll('.abtn').forEach((b,i) => {
+    b.disabled = true;
+    if (q.correct !== null && i === q.correct) b.classList.add('reveal');
+    else b.style.opacity = '0.4';
+  });
+  userAnswers.push({ qi: currentQ, chosen: -1, correct: false });
+  renderChart();
+  document.getElementById('fbIco').textContent = '⏱️';
+  document.getElementById('fbTitle').textContent = "Time's up!";
+  document.getElementById('fbDetail').textContent = QUESTIONS[currentQ].fact;
+  document.getElementById('fbBox').className = 'fb ng';
+  const nxt = document.getElementById('nextBtn');
+  nxt.classList.add('show');
+  nxt.textContent = currentQ < QUESTIONS.length - 1 ? 'Next →' : 'See Results 🏆';
+}
+
+// ── Bar chart ────────────────────────────────────────────────────────────
+async function renderChart() {
+  // Fetch fresh totals from Supabase for this question
+  const { data } = await sb
+    .from('responses')
+    .select('answer_index')
+    .eq('question_index', currentQ);
+
+  const counts = [0,0,0,0];
+  if (data) data.forEach(r => { if (r.answer_index >= 0) counts[r.answer_index]++; });
+  const total = counts.reduce((s,v) => s+v, 0);
+
+  const q = QUESTIONS[currentQ];
+  const container = document.getElementById('chartBars');
+  container.innerHTML = '';
+
+  for (let i = 0; i < 4; i++) {
+    const pct = total > 0 ? Math.round((counts[i] / total) * 100) : 0;
+    const isCorrect = q.correct !== null && i === q.correct;
+
+    const row = document.createElement('div');
+    row.className = 'bar-row';
+
+    const lbl = document.createElement('div');
+    lbl.className = 'bar-lbl';
+    lbl.style.background = COLORS[i];
+    lbl.textContent = SHAPES[i];
+
+    const track = document.createElement('div');
+    track.className = 'bar-track';
+
+    const fill = document.createElement('div');
+    fill.className = 'bar-fill';
+    fill.style.background = isCorrect ? '#4fb746' : COLORS[i];
+    fill.style.width = '0%';
+    fill.textContent = pct + '%';
+
+    const cnt = document.createElement('div');
+    cnt.className = 'bar-cnt';
+    cnt.textContent = counts[i];
+
+    track.appendChild(fill);
+    track.appendChild(cnt);
+    row.appendChild(lbl);
+    row.appendChild(track);
+    container.appendChild(row);
+
+    setTimeout((() => { const f = fill, p = pct; return () => { f.style.width = p + '%'; }; })(), 80 + i * 60);
+  }
+
+  document.getElementById('chartSection').classList.add('show');
+}
+
+function nextQ() {
+  if (realtimeSub) { sb.removeChannel(realtimeSub); realtimeSub = null; }
+  currentQ++;
+  if (currentQ >= QUESTIONS.length) showScore();
+  else loadQuestion();
+}
+
+// ── Score ────────────────────────────────────────────────────────────────
+function showScore() {
+  document.getElementById('qMain').classList.remove('show');
+  document.getElementById('scoreScreen').classList.add('show');
+
+  const kQs = QUESTIONS.filter(q => q.correct !== null);
+  const kRight = userAnswers.filter(a => QUESTIONS[a.qi].correct !== null && a.correct).length;
+
+  document.getElementById('sNum').textContent = kRight;
+  document.getElementById('sLbl').textContent = 'out of ' + kQs.length + ' clinical questions';
+
+  const pct = kRight / kQs.length;
+  let emoji, head, msg;
+  if (pct === 1)       { emoji='🏆'; head='Tongue Tie Expert!'; msg='A perfect score — outstanding knowledge. Today will be a great chance to deepen that further.'; }
+  else if (pct >= 0.7) { emoji='🌟'; head='Impressive!'; msg='Strong clinical knowledge. Today\'s talk will give you a functional framework to match it.'; }
+  else if (pct >= 0.4) { emoji='👍'; head='Solid start!'; msg='You\'re in exactly the right place. Today will fill in the gaps and give you a clear, practical approach.'; }
+  else                 { emoji='🦷'; head='Welcome!'; msg='That\'s exactly why we\'re here today. You\'ll leave with a whole new lens on tongue function.'; }
+
+  document.getElementById('sEmoji').textContent = emoji;
+  document.getElementById('sHead').textContent = head;
+  document.getElementById('sMsg').textContent = msg;
+
+  const list = document.getElementById('resList');
+  userAnswers.forEach(a => {
+    const q = QUESTIONS[a.qi];
+    if (!q.correct && q.correct !== 0) return;
+    const div = document.createElement('div');
+    div.className = 'res-item ' + (a.correct ? 'ok' : 'ng');
+    let inner = '<span class="res-ico">' + (a.correct ? '✅' : '❌') + '</span><div class="res-q">' + q.text;
+    if (!a.correct) {
+      const chosen = a.chosen >= 0 ? q.answers[a.chosen] : "Time's up!";
+      inner += '<div class="res-ans">Your answer: ' + chosen + ' · Correct: ' + q.answers[q.correct] + '</div>';
+    }
+    inner += '</div>';
+    div.innerHTML = inner;
+    list.appendChild(div);
+  });
+
+  document.getElementById('progBar').style.width = '100%';
+}
+
+function resetQuiz() {
+  currentQ = 0; answered = false; userAnswers = []; liveCounts = [0,0,0,0];
+  clearInterval(timerInt);
+  document.getElementById('scoreScreen').classList.remove('show');
+  document.getElementById('resList').innerHTML = '';
+  document.getElementById('qMain').classList.add('show');
+  loadQuestion();
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────
+getOrCreateSession();
+</script>
+</body>
+</html>

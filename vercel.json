@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "buildCommand": "",
+  "outputDirectory": "public",
+  "functions": {
+    "api/*.js": {
+      "runtime": "nodejs20.x"
+    }
+  },
+  "routes": [
+    { "src": "/api/(.*)", "dest": "/api/$1" },
+    { "src": "/presenter", "dest": "/presenter.html" },
+    { "src": "/(.*)", "dest": "/$1" }
+  ],
+  "env": {
+    "SUPABASE_URL": "https://xfpoxiuwkiurwnhojmmm.supabase.co",
+    "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhmcG94aXV3a2l1cnduaG9qbW1tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkzMTkyODYsImV4cCI6MjA5NDg5NTI4Nn0.feaThKZ-smpXwbntccEJ3NiutfDCBGhDqs_g_ELtMHs"
+  }
+}

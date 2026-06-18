@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tooth Town — Presenter Dashboard</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; background: #00577f; min-height: 100vh; color: white; }
+
+/* TOP BAR */
+.topbar {
+  background: #003d5c; padding: 12px 28px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 3px solid #00aeef; position: sticky; top: 0; z-index: 100;
+}
+.topbar-logo { display: flex; align-items: center; gap: 10px; }
+.topbar-logo span { font-size: 22px; font-weight: 800; }
+.topbar-logo .green { color: #4fb746; }
+.topbar-right { display: flex; align-items: center; gap: 16px; }
+.live-badge {
+  display: flex; align-items: center; gap: 6px;
+  background: #4fb746; padding: 5px 14px; border-radius: 20px;
+  font-size: 13px; font-weight: 700;
+}
+.live-dot { width:8px;height:8px;border-radius:50%;background:white;animation:blink 1.2s infinite; }
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+.total-badge { background: rgba(255,255,255,0.12); padding: 5px 14px; border-radius: 20px; font-size: 13px; font-weight: 700; }
+
+/* MAIN LAYOUT */
+.main { display: grid; grid-template-columns: 340px 1fr; min-height: calc(100vh - 60px); }
+
+/* LEFT PANEL — question list */
+.left-panel { background: #003d5c; padding: 20px 0; border-right: 2px solid rgba(255,255,255,0.08); overflow-y: auto; }
+.panel-title { font-size: 11px; font-weight: 700; color: #a2dced; text-transform: uppercase; letter-spacing: 0.6px; padding: 0 20px 12px; }
+
+.q-item {
+  padding: 12px 20px; cursor: pointer;
+  transition: background 0.15s; border-left: 4px solid transparent;
+  display: flex; align-items: flex-start; gap: 12px;
+}
+.q-item:hover { background: rgba(255,255,255,0.06); }
+.q-item.active { background: rgba(0,174,239,0.15); border-left-color: #00aeef; }
+.q-item.answered { border-left-color: #4fb746; }
+.q-num-badge {
+  width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 800; background: rgba(255,255,255,0.1);
+}
+.q-item.active .q-num-badge { background: #00aeef; }
+.q-item.answered .q-num-badge { background: #4fb746; }
+.q-info { flex: 1; min-width: 0; }
+.q-item-text { font-size: 12px; font-weight: 600; line-height: 1.4; color: rgba(255,255,255,0.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q-item-meta { font-size: 11px; color: #a2dced; margin-top: 3px; }
+.q-response-count { font-size: 11px; font-weight: 700; color: #4fb746; margin-top: 2px; }
+
+/* RIGHT PANEL — active question */
+.right-panel { padding: 28px 32px; overflow-y: auto; }
+
+.q-display-header { margin-bottom: 20px; }
+.q-display-num { font-size: 12px; font-weight: 700; color: #a2dced; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+.q-display-text { font-size: 26px; font-weight: 800; line-height: 1.3; margin-bottom: 8px; }
+.q-display-type { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 12px; border-radius: 20px; }
+.type-op { background: rgba(0,174,239,0.2); color: #88c8ee; }
+.type-cl { background: rgba(255,193,7,0.2); color: #ffc20f; }
+
+/* TIMER + CONTROLS */
+.controls { display: flex; align-items: center; gap: 14px; margin: 20px 0; }
+.big-timer {
+  width: 72px; height: 72px; border-radius: 50%;
+  background: #00aeef; display: flex; align-items: center; justify-content: center;
+  font-size: 30px; font-weight: 800; flex-shrink: 0;
+  transition: background 0.3s;
+}
+.big-timer.urgent { background: #bf1e2e; animation: tpulse 0.5s infinite alternate; }
+@keyframes tpulse { from{transform:scale(1)} to{transform:scale(1.08)} }
+.ctrl-btns { display: flex; flex-direction: column; gap: 8px; }
+.ctrl-btn {
+  padding: 9px 22px; border: none; border-radius: 9px;
+  font-family: Arial, sans-serif; font-size: 14px; font-weight: 700;
+  cursor: pointer; transition: opacity 0.2s, transform 0.1s;
+}
+.ctrl-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+.btn-start { background: #4fb746; color: white; }
+.btn-stop  { background: #bf1e2e; color: white; }
+.btn-next  { background: #00aeef; color: white; }
+.btn-reveal { background: #c4920a; color: white; }
+.ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.resp-live { font-size: 14px; font-weight: 700; color: #a2dced; }
+
+/* BAR CHART (presenter large) */
+.chart-wrap { background: rgba(0,0,0,0.2); border-radius: 16px; padding: 20px 24px; }
+.chart-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.chart-title-txt { font-size: 14px; font-weight: 700; color: #a2dced; text-transform: uppercase; letter-spacing: 0.4px; }
+.total-resp { font-size: 13px; font-weight: 700; color: #88c8ee; }
+
+.p-bar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.p-bar-lbl {
+  width: 36px; height: 36px; border-radius: 9px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 700; color: white;
+}
+.p-bar-answer { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.8); width: 180px; flex-shrink: 0; line-height: 1.3; }
+.p-bar-track { flex: 1; background: rgba(255,255,255,0.1); border-radius: 8px; height: 42px; overflow: hidden; position: relative; }
+.p-bar-fill {
+  height: 100%; border-radius: 8px;
+  display: flex; align-items: center; padding-left: 12px;
+  font-size: 16px; font-weight: 800; color: white;
+  min-width: 42px; transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+  white-space: nowrap;
+}
+.p-bar-cnt { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 14px; font-weight: 700; color: rgba(255,255,255,0.7); }
+.correct-badge {
+  position: absolute; left: -2px; top: -2px; bottom: -2px;
+  border: 2px solid #4fb746; border-radius: 10px; pointer-events: none; width: calc(100% + 4px);
+}
+
+/* FACT BOX */
+.fact-box { margin-top: 16px; background: rgba(0,174,239,0.15); border: 2px solid #00aeef; border-radius: 12px; padding: 14px 18px; }
+.fact-label { font-size: 11px; font-weight: 700; color: #00aeef; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 5px; }
+.fact-text { font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.9); line-height: 1.55; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-logo">
+    <span>🦷 <span class="green">Tooth</span> Town</span>
+    <span style="font-size:13px;color:#a2dced;font-weight:600">Presenter Dashboard</span>
+  </div>
+  <div class="topbar-right">
+    <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+    <div class="total-badge">👥 <span id="totalRespondents">0</span> respondents</div>
+  </div>
+</div>
+
+<div class="main">
+  <!-- LEFT: question list -->
+  <div class="left-panel">
+    <div class="panel-title">Questions</div>
+    <div id="qList"></div>
+  </div>
+
+  <!-- RIGHT: active question -->
+  <div class="right-panel" id="rightPanel">
+    <div class="q-display-header">
+      <div class="q-display-num" id="dispNum">Question 1 of 10</div>
+      <div class="q-display-text" id="dispText"></div>
+      <span class="q-display-type" id="dispType"></span>
+    </div>
+
+    <div class="controls">
+      <div class="big-timer" id="bigTimer">20</div>
+      <div class="ctrl-btns">
+        <button class="ctrl-btn btn-start" id="btnStart" onclick="startTimer()">▶ Start Timer</button>
+        <button class="ctrl-btn btn-reveal" id="btnReveal" onclick="revealAnswers()" disabled>👁 Reveal Answers</button>
+        <button class="ctrl-btn btn-next" id="btnNext" onclick="goNext()" disabled>Next Question →</button>
+      </div>
+      <div class="resp-live">📊 <span id="liveRespCount">0</span> responses</div>
+    </div>
+
+    <div class="chart-wrap">
+      <div class="chart-header">
+        <div class="chart-title-txt">📊 Live Responses</div>
+        <div class="total-resp" id="totalRespLabel">0 total</div>
+      </div>
+      <div id="presenterBars"></div>
+    </div>
+
+    <div class="fact-box" id="factBox" style="display:none">
+      <div class="fact-label">💡 Key insight for discussion</div>
+      <div class="fact-text" id="factText"></div>
+    </div>
+  </div>
+</div>
+
+<script src="/api/config"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="/questions.js"></script>
+<script>
+const SUPABASE_URL = window.SUPABASE_URL || '__SUPABASE_URL__';
+const SUPABASE_KEY = window.SUPABASE_KEY || '__SUPABASE_ANON_KEY__';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const COLORS = ['#bf1e2e','#00aeef','#c4920a','#4fb746'];
+const SHAPES = ['▲','●','■','✦'];
+
+let currentQ  = 0;
+let timerInt  = null;
+let timeLeft  = 20;
+let timerRunning = false;
+let answersRevealed = false;
+let sessionId = null;
+let realtimeSub = null;
+let responseCounts = QUESTIONS.map(() => [0,0,0,0]);
+
+// ── Session ───────────────────────────────────────────────────────────────
+async function initSession() {
+  const today = new Date().toISOString().slice(0,10);
+  const { data } = await sb.from('sessions').select('id').eq('session_date', today).single();
+  if (data) { sessionId = data.id; }
+  else {
+    const { data: ns } = await sb.from('sessions').insert({ session_date: today }).select('id').single();
+    if (ns) sessionId = ns.id;
+  }
+  await fetchAllCounts();
+  renderAll();
+  subscribeRealtime();
+}
+
+async function fetchAllCounts() {
+  const { data } = await sb.from('responses').select('question_index,answer_index');
+  if (!data) return;
+  responseCounts = QUESTIONS.map(() => [0,0,0,0]);
+  data.forEach(r => {
+    if (r.question_index >= 0 && r.question_index < QUESTIONS.length && r.answer_index >= 0 && r.answer_index < 4) {
+      responseCounts[r.question_index][r.answer_index]++;
+    }
+  });
+  updateTotalRespondents();
+}
+
+function updateTotalRespondents() {
+  // Approximate: max single-Q total as proxy
+  const max = Math.max(...responseCounts.map(c => c.reduce((s,v) => s+v, 0)));
+  document.getElementById('totalRespondents').textContent = max;
+}
+
+function subscribeRealtime() {
+  if (realtimeSub) sb.removeChannel(realtimeSub);
+  realtimeSub = sb.channel('presenter-live')
+    .on('postgres_changes', {
+      event: 'INSERT', schema: 'public', table: 'responses'
+    }, payload => {
+      const r = payload.new;
+      if (r.question_index >= 0 && r.answer_index >= 0) {
+        responseCounts[r.question_index][r.answer_index]++;
+        if (r.question_index === currentQ) {
+          renderBars(currentQ);
+          const total = responseCounts[currentQ].reduce((s,v)=>s+v,0);
+          document.getElementById('liveRespCount').textContent = total;
+          document.getElementById('totalRespLabel').textContent = total + ' total';
+          updateTotalRespondents();
+        }
+        updateQListCounts();
+      }
+    })
+    .subscribe();
+}
+
+// ── Render question list ──────────────────────────────────────────────────
+function renderAll() {
+  renderQList();
+  renderActiveQ();
+}
+
+function renderQList() {
+  const container = document.getElementById('qList');
+  container.innerHTML = '';
+  QUESTIONS.forEach((q, i) => {
+    const total = responseCounts[i].reduce((s,v)=>s+v,0);
+    const div = document.createElement('div');
+    div.className = 'q-item' + (i === currentQ ? ' active' : '') + (total > 0 ? ' answered' : '');
+    div.onclick = () => jumpToQ(i);
+    div.innerHTML = `
+      <div class="q-num-badge">${i+1}</div>
+      <div class="q-info">
+        <div class="q-item-text">${q.text}</div>
+        <div class="q-item-meta">${q.correct === null ? 'Opinion' : 'Clinical'}</div>
+        <div class="q-response-count">${total > 0 ? total + ' responses' : ''}</div>
+      </div>`;
+    container.appendChild(div);
+  });
+}
+
+function updateQListCounts() {
+  const items = document.querySelectorAll('.q-item');
+  items.forEach((item, i) => {
+    const total = responseCounts[i].reduce((s,v)=>s+v,0);
+    const rc = item.querySelector('.q-response-count');
+    if (rc) rc.textContent = total > 0 ? total + ' responses' : '';
+    if (total > 0) item.classList.add('answered');
+  });
+}
+
+function jumpToQ(idx) {
+  clearInterval(timerInt);
+  timerRunning = false;
+  answersRevealed = false;
+  currentQ = idx;
+  timeLeft = 20;
+  renderAll();
+}
+
+function renderActiveQ() {
+  const q = QUESTIONS[currentQ];
+  document.getElementById('dispNum').textContent = 'Question ' + (currentQ+1) + ' of ' + QUESTIONS.length;
+  document.getElementById('dispText').textContent = q.emoji + '  ' + q.text;
+
+  const typeEl = document.getElementById('dispType');
+  if (q.correct === null) { typeEl.textContent = 'Opinion — no right or wrong'; typeEl.className = 'q-display-type type-op'; }
+  else { typeEl.textContent = 'Clinical question'; typeEl.className = 'q-display-type type-cl'; }
+
+  document.getElementById('bigTimer').textContent = timeLeft;
+  document.getElementById('bigTimer').classList.remove('urgent');
+  document.getElementById('btnStart').disabled = false;
+  document.getElementById('btnReveal').disabled = true;
+  document.getElementById('btnNext').disabled = false;
+  document.getElementById('factBox').style.display = 'none';
+
+  const total = responseCounts[currentQ].reduce((s,v)=>s+v,0);
+  document.getElementById('liveRespCount').textContent = total;
+  document.getElementById('totalRespLabel').textContent = total + ' total';
+
+  renderBars(currentQ);
+  renderQList();
+}
+
+function renderBars(qi) {
+  const q = QUESTIONS[qi];
+  const counts = responseCounts[qi];
+  const total = counts.reduce((s,v)=>s+v,0);
+  const container = document.getElementById('presenterBars');
+  container.innerHTML = '';
+
+  for (let i = 0; i < 4; i++) {
+    const pct = total > 0 ? Math.round((counts[i] / total) * 100) : 0;
+    const isCorrect = q.correct !== null && i === q.correct && answersRevealed;
+
+    const row = document.createElement('div');
+    row.className = 'p-bar-row';
+
+    const lbl = document.createElement('div');
+    lbl.className = 'p-bar-lbl';
+    lbl.style.background = COLORS[i];
+    lbl.textContent = SHAPES[i];
+
+    const ans = document.createElement('div');
+    ans.className = 'p-bar-answer';
+    ans.textContent = q.answers[i];
+
+    const track = document.createElement('div');
+    track.className = 'p-bar-track';
+
+    const fill = document.createElement('div');
+    fill.className = 'p-bar-fill';
+    fill.style.background = isCorrect ? '#4fb746' : COLORS[i];
+    fill.style.width = '0%';
+    fill.textContent = pct + '%';
+
+    const cnt = document.createElement('div');
+    cnt.className = 'p-bar-cnt';
+    cnt.textContent = counts[i] + ' votes';
+
+    if (isCorrect) {
+      const badge = document.createElement('div');
+      badge.className = 'correct-badge';
+      track.appendChild(badge);
+    }
+
+    track.appendChild(fill);
+    track.appendChild(cnt);
+    row.appendChild(lbl);
+    row.appendChild(ans);
+    row.appendChild(track);
+    container.appendChild(row);
+
+    setTimeout((() => { const f = fill, p = pct; return () => { f.style.width = p + '%'; }; })(), 80 + i * 80);
+  }
+}
+
+// ── Timer ─────────────────────────────────────────────────────────────────
+function startTimer() {
+  if (timerRunning) return;
+  timerRunning = true;
+  document.getElementById('btnStart').disabled = true;
+  timerInt = setInterval(() => {
+    timeLeft--;
+    const el = document.getElementById('bigTimer');
+    el.textContent = timeLeft;
+    if (timeLeft <= 5) el.classList.add('urgent'); else el.classList.remove('urgent');
+    if (timeLeft <= 0) {
+      clearInterval(timerInt);
+      timerRunning = false;
+      revealAnswers();
+    }
+  }, 1000);
+}
+
+function revealAnswers() {
+  clearInterval(timerInt);
+  timerRunning = false;
+  answersRevealed = true;
+  document.getElementById('btnReveal').disabled = true;
+  const q = QUESTIONS[currentQ];
+  document.getElementById('factBox').style.display = 'block';
+  document.getElementById('factText').textContent = q.fact;
+  renderBars(currentQ);
+}
+
+function goNext() {
+  clearInterval(timerInt);
+  timerRunning = false;
+  answersRevealed = false;
+  if (currentQ < QUESTIONS.length - 1) {
+    currentQ++;
+    timeLeft = 20;
+    renderActiveQ();
+  }
+}
+
+initSession();
+</script>
+</body>
+</html>
